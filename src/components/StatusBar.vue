@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useGameStore } from '../stores/gameStore'
+import type { RandomEvent } from '../types'
 
 const gameStore = useGameStore()
 
@@ -11,6 +12,7 @@ const watchBarProgress = computed(() => gameStore.watchBarProgress)
 const watcherState = computed(() => gameStore.watcherState)
 const playerState = computed(() => gameStore.playerState)
 const gameTime = computed(() => Math.floor(gameStore.gameTime))
+const currentEvent = computed(() => gameStore.currentEvent)
 
 const alertPercentage = computed(() => {
   return (alertValue.value / maxAlertValue.value) * 100
@@ -29,10 +31,28 @@ const watchBarColor = computed(() => {
   return '#9E9E9E'
 })
 
+const eventColor = computed(() => {
+  if (!currentEvent.value) return '#666'
+  switch (currentEvent.value.type) {
+    case 'warning': return '#FF9800'
+    case 'bonus': return '#4CAF50'
+    case 'distraction': return '#2196F3'
+    default: return '#666'
+  }
+})
+
 const formatTime = (seconds: number) => {
   const mins = Math.floor(seconds / 60)
   const secs = seconds % 60
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+}
+
+function triggerManualEvent() {
+  gameStore.triggerRandomEvent()
+}
+
+function triggerManualWatcher() {
+  gameStore.triggerWatcherTurn()
 }
 </script>
 
@@ -58,6 +78,7 @@ const formatTime = (seconds: number) => {
         <div class="bar-background">
           <div 
             class="bar-fill alert-bar"
+            :class="{ 'pulse-bar': alertPercentage > 70 }"
             :style="{ 
               width: alertPercentage + '%',
               backgroundColor: alertColor
@@ -99,6 +120,21 @@ const formatTime = (seconds: number) => {
         <span v-if="playerState === 'studying'">📚 认真学习中</span>
         <span v-else>🎮 偷偷玩耍中</span>
       </div>
+    </div>
+    
+    <div v-if="currentEvent" class="event-popup slide-up">
+      <div class="event-content" :style="{ borderColor: eventColor }">
+        <span class="event-text">{{ currentEvent.message }}</span>
+      </div>
+    </div>
+    
+    <div class="manual-controls">
+      <button class="control-btn warning" @click="triggerManualWatcher" title="触发老师回头">
+        👀 测试回头
+      </button>
+      <button class="control-btn info" @click="triggerManualEvent" title="触发随机事件">
+        🎲 随机事件
+      </button>
     </div>
   </div>
 </template>
@@ -226,5 +262,72 @@ const formatTime = (seconds: number) => {
 @keyframes playingPulse {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.05); }
+}
+
+.event-popup {
+  position: absolute;
+  top: 120%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 110;
+}
+
+.event-content {
+  background: rgba(255, 255, 255, 0.95);
+  padding: 12px 24px;
+  border-radius: 10px;
+  border-left: 4px solid;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  animation: eventPulse 0.8s ease-in-out infinite;
+}
+
+.event-text {
+  font-size: 15px;
+  font-weight: bold;
+  color: #333;
+}
+
+@keyframes eventPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+.manual-controls {
+  position: absolute;
+  bottom: -50px;
+  right: 20px;
+  display: flex;
+  gap: 10px;
+  z-index: 105;
+}
+
+.control-btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+
+.control-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.control-btn:active {
+  transform: translateY(0);
+}
+
+.control-btn.warning {
+  background: linear-gradient(135deg, #FF9800, #F57C00);
+  color: white;
+}
+
+.control-btn.info {
+  background: linear-gradient(135deg, #2196F3, #1976D2);
+  color: white;
 }
 </style>

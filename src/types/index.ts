@@ -6,11 +6,14 @@ export type WatcherState = 'not_watching' | 'turning' | 'watching'
 
 export type MiniGameType = 'click_star' | 'catch_fish' | 'type_letters'
 
+export type RandomEventType = 'watcher_turn' | 'distraction' | 'bonus' | 'warning'
+
 export interface RandomEvent {
   id: string
-  type: 'watcher_turn' | 'distraction' | 'bonus'
+  type: RandomEventType
   message: string
   duration: number
+  effect: () => void
 }
 
 export interface GameConfig {
@@ -26,3 +29,13 @@ export interface MiniGameResult {
   success: boolean
   score: number
 }
+
+export type SoundType = 
+  | 'start' 
+  | 'click' 
+  | 'success' 
+  | 'warning' 
+  | 'danger'
+  | 'game_over'
+  | 'get_point'
+  | 'switch_state'
